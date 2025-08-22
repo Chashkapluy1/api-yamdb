@@ -10,4 +10,4 @@ class IsAdminOrReadOnly(permissions.BasePermission):
         if request.method in permissions.SAFE_METHODS:
             return True
         # Разрешаем остальные методы только если пользователь - админ.
-        return request.user.is_authenticated and request.user.is_staff
+        return request.user.is_authenticated and request.user.is_admin

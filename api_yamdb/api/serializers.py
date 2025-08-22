@@ -6,19 +6,31 @@ class CategorySerializer(serializers.ModelSerializer):
     """Сериализатор для модели Категорий."""
     class Meta:
         model = Category
-        fields = ('name', 'slug') # Указываем, какие поля выводить
+        exclude = ('id',)
 
 
 class GenreSerializer(serializers.ModelSerializer):
     """Сериализатор для модели Жанров."""
     class Meta:
         model = Genre
-        fields = ('name', 'slug')
+        exclude = ('id',)
 
 
-class TitleSerializer(serializers.ModelSerializer):
-    """Сериализатор для модели Произведений."""
-    # Вместо id выводим slug-и для связанных полей, как требует документация
+class TitleReadSerializer(serializers.ModelSerializer):
+    """Сериализатор для чтения (GET) произведений."""
+    category = CategorySerializer(read_only=True)
+    genre = GenreSerializer(many=True, read_only=True)
+    rating = serializers.IntegerField(read_only=True)
+
+    class Meta:
+        model = Title
+        fields = (
+            'id', 'name', 'year', 'rating', 'description', 'genre', 'category'
+        )
+
+
+class TitleWriteSerializer(serializers.ModelSerializer):
+    """Сериализатор для записи (POST, PATCH) произведений."""
     category = serializers.SlugRelatedField(
         slug_field='slug',
         queryset=Category.objects.all()
@@ -26,10 +38,10 @@ class TitleSerializer(serializers.ModelSerializer):
     genre = serializers.SlugRelatedField(
         slug_field='slug',
         queryset=Genre.objects.all(),
-        many=True # Указываем, что жанров может быть много
+        many=True
     )
 
     class Meta:
         model = Title
         # Выводим все поля модели
-        fields = '__all__'
+        fields = ('id', 'name', 'year', 'description', 'genre', 'category')

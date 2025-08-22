@@ -1,4 +1,4 @@
-from django.contrib.auth.models import AbstractUser
+from django.contrib.auth.models import AbstractUser, UnicodeUsernameValidator
 from django.db import models
 
 
@@ -9,11 +9,16 @@ class User(AbstractUser):
         ('admin', 'Администратор')
     ]
 
+    # Добавил валидатор
+    username_validator = UnicodeUsernameValidator()
+
     username = models.CharField(
+        'Имя пользователя',
         max_length=150,
         unique=True,
+        validators=[username_validator],
     )
-    email = models.EmailField(max_length=254, unique=True)
+    email = models.EmailField('Email', max_length=254, unique=True)
     bio = models.TextField('Биография', blank=True)
     role = models.CharField(
         'Роль',
@@ -31,6 +36,7 @@ class User(AbstractUser):
     class Meta:
         verbose_name = 'Пользователь'
         verbose_name_plural = 'Пользователи'
+        ordering = ('username',)
 
     @property
     def is_admin(self):
