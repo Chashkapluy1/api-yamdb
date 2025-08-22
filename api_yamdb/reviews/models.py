@@ -1,6 +1,8 @@
-from django.db import models
-from django.core.validators import MinValueValidator, MaxValueValidator
 from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator
+from django.db import models
+from django.utils import timezone
 
 
 class Category(models.Model):
@@ -37,7 +39,10 @@ class Title(models.Model):
     """Произведения, к которым пишут отзывы (фильм, книга или песенка)."""
 
     name = models.CharField(max_length=256)
-    year = models.IntegerField()
+    year = models.IntegerField(
+        validators=[MaxValueValidator(timezone.now().year)],
+        help_text='Год выпуска не может быть больше текущего'
+    )
     description = models.TextField(blank=True)
     genre = models.ManyToManyField(Genre, related_name='titles')
     category = models.ForeignKey(
@@ -50,15 +55,19 @@ class Title(models.Model):
         verbose_name = 'Произведение'
         verbose_name_plural = 'Произведения'
 
-    def __str__(self):
-        return self.name
-
     def update_rating(self):
         reviews = self.reviews.all()
         if reviews:
             self.rating = sum(
                 review.score for review in reviews) // len(reviews)
             self.save()
+
+    def clean(self):
+        if self.year > timezone.now().year:
+            raise ValidationError('Год выпуска не может быть больше текущего')
+
+    def __str__(self):
+        return self.name
 
 
 class Review(models.Model):
