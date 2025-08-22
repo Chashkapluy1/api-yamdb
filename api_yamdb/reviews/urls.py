@@ -16,5 +16,5 @@ v1_router.register(
 )
 
 urlpatterns = [
-    path('', include(v1_router.urls)),
+    path('v1/', include(v1_router.urls)),
 ]
