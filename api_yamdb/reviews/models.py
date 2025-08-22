@@ -5,6 +5,17 @@ from django.db import models
 from django.utils import timezone
 
 
+def validate_year(value):
+    """
+    Валидатор, который проверяет, что год не больше текущего.
+    """
+    current_year = timezone.now().year
+    if value > current_year:
+        raise ValidationError(
+            f'Год {value} не может быть больше текущего {current_year}'
+        )
+
+
 class Category(models.Model):
     """Категории (типы) произведений."""
 
@@ -40,7 +51,7 @@ class Title(models.Model):
 
     name = models.CharField(max_length=256)
     year = models.IntegerField(
-        validators=[MaxValueValidator(timezone.now().year)],
+        validators=[validate_year],
         help_text='Год выпуска не может быть больше текущего'
     )
     description = models.TextField(blank=True)
@@ -55,17 +66,6 @@ class Title(models.Model):
         verbose_name = 'Произведение'
         verbose_name_plural = 'Произведения'
 
-    def update_rating(self):
-        reviews = self.reviews.all()
-        if reviews:
-            self.rating = sum(
-                review.score for review in reviews) // len(reviews)
-            self.save()
-
-    def clean(self):
-        if self.year > timezone.now().year:
-            raise ValidationError('Год выпуска не может быть больше текущего')
-
     def __str__(self):
         return self.name
 
@@ -74,22 +74,34 @@ class Review(models.Model):
     """Отзывы."""
 
     title = models.ForeignKey(
-        Title, on_delete=models.CASCADE, related_name='reviews'
+        Title, on_delete=models.CASCADE, related_name='reviews',
+        verbose_name='Произведение'
     )
-    text = models.TextField()
+    text = models.TextField('Текст отзыва')
     author = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name='reviews'
+        related_name='reviews',
+        verbose_name='Автор'
     )
     score = models.IntegerField(
+        'Оценка',
         validators=[MinValueValidator(1), MaxValueValidator(10)]
     )
-    pub_date = models.DateTimeField(auto_now_add=True)
+    pub_date = models.DateTimeField(
+        'Дата публикации',
+        auto_now_add=True,
+        db_index=True
+    )
 
     class Meta:
         ordering = ['-pub_date']
-        unique_together = ['title', 'author']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['title', 'author'],
+                name='unique_review_per_title_author'
+            )
+        ]
         verbose_name = 'Отзыв'
         verbose_name_plural = 'Отзывы'
 
@@ -101,15 +113,21 @@ class Comment(models.Model):
     """Комментарии к отзывам."""
 
     review = models.ForeignKey(
-        Review, on_delete=models.CASCADE, related_name='comments'
+        Review, on_delete=models.CASCADE, related_name='comments',
+        verbose_name='Отзыв'
     )
-    text = models.TextField()
+    text = models.TextField('Текст комментария')
     author = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name='comments'
+        related_name='comments',
+        verbose_name='Автор'
     )
-    pub_date = models.DateTimeField(auto_now_add=True)
+    pub_date = models.DateTimeField(
+        'Дата публикации',
+        auto_now_add=True,
+        db_index=True
+    )
 
     class Meta:
         ordering = ['-pub_date']

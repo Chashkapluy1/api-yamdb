@@ -1,55 +1,76 @@
-from rest_framework import serializers
 from django.contrib.auth import get_user_model
-from django.core.validators import validate_email
-from django.core.exceptions import ValidationError
-import random
+from django.core.validators import RegexValidator
+from rest_framework import serializers
 
 User = get_user_model()
 
 
 class SignUpSerializer(serializers.Serializer):
-    email = serializers.EmailField(required=True, max_length=254)
-    username = serializers.CharField(required=True, max_length=150)
+    """Сериализатор для регистрации нового пользователя."""
+    username = serializers.CharField(
+        max_length=150,
+        validators=[
+            RegexValidator(
+                regex=r'^[\w.@+-]+\Z',
+                message='Имя пользователя содержит недопустимые символы.'
+            )
+        ]
+    )
+    email = serializers.EmailField(max_length=254)
 
-    def validate_email(self, value):
-        try:
-            validate_email(value)
-        except ValidationError:
-            raise serializers.ValidationError('Некорректный email адрес')
+    def validate_username(self, value):
+        if value.lower() == 'me':
+            raise serializers.ValidationError(
+                "Имя пользователя 'me' запрещено."
+            )
         return value
 
     def validate(self, data):
-        email = data.get('email')
+        """
+        Проверяет, что username и email не заняты другими пользователями.
+        """
         username = data.get('username')
+        email = data.get('email')
 
-        if User.objects.filter(
-            email=email
-        ).exclude(username=username).exists():
-            raise serializers.ValidationError({
-                'email': 'Email уже используется другим пользователем!'
-            })
+        if User.objects.filter(username=username, email=email).exists():
+            return data
 
-        if User.objects.filter(
-            username=username
-        ).exclude(email=email).exists():
-            raise serializers.ValidationError({
-                'username': 'Username уже занят другим пользователем!'
-            })
+        if User.objects.filter(username=username).exists():
+            raise serializers.ValidationError(
+                {'username': 'Пользователь с таким именем уже существует.'}
+            )
+
+        if User.objects.filter(email=email).exists():
+            raise serializers.ValidationError(
+                {'email': 'Пользователь с таким email уже существует.'}
+            )
 
         return data
 
-    def create(self, validated_data):
 
-        email = validated_data['email']
-        username = validated_data['username']
+class TokenSerializer(serializers.Serializer):
+    """Сериализатор для получения JWT-токена."""
+    username = serializers.CharField(max_length=150, required=True)
+    confirmation_code = serializers.CharField(required=True)
 
-        user, created = User.objects.get_or_create(
-            username=username,
-            email=email,
+
+class UserSerializer(serializers.ModelSerializer):
+    """
+    Сериализатор для модели User.
+    Используется администратором для управления пользователями.
+    """
+    class Meta:
+        model = User
+        fields = (
+            'username', 'email', 'first_name',
+            'last_name', 'bio', 'role'
         )
 
-        user.confirmation_code = str(random.randint(100000, 999999))
-        user.save()
-        print(f'Код подтверждения для {user.email}: {user.confirmation_code}')
 
-        return user
+class UserProfileSerializer(UserSerializer):
+    """
+    Сериализатор для профиля пользователя (/users/me/).
+    Поле 'role' сделано только для чтения.
+    """
+    class Meta(UserSerializer.Meta):
+        read_only_fields = ('role',)
