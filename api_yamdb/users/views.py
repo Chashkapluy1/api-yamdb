@@ -2,6 +2,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.tokens import default_token_generator
 from django.core.mail import send_mail
 from django.shortcuts import get_object_or_404
+from django.conf import settings
 from rest_framework import filters, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -33,12 +34,25 @@ class SignUpView(APIView):
 
         confirmation_code = default_token_generator.make_token(user_instance)
 
-        send_mail(
-            subject='Код подтверждения для YaMDb',
-            message=f'Ваш код подтверждения: {confirmation_code}',
-            from_email='noreply@yamdb.com',
-            recipient_list=[user_instance.email],
-        )
+        try:
+            send_mail(
+                subject='Код подтверждения для YaMDb',
+                message=(
+                    f'Привет, {user_instance.username}!\n\n'
+                    f'Вот ваш код подтверждения: {confirmation_code}\n\n'
+                    f'Ваши разрабы'
+                ),
+                from_email=settings.DEFAULT_FROM_EMAIL,
+                recipient_list=[user_instance.email],
+                fail_silently=False,
+            )
+        except Exception as e:
+            print(f"Ошибка отправки email: {e}")
+            return Response(
+                {'error': 'Не удалось отправить код подтверждения.'},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
+
         return Response(serializer.data, status=status.HTTP_200_OK)
 
 
