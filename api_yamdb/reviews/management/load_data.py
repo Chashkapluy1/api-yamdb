@@ -11,7 +11,7 @@ class Command(BaseCommand):
     help = 'Загрузка данных из CSV файлов в базу данных'
 
     def handle(self, *args, **kwargs):
-        DATA_MAP = {
+        data_map = {
             User: 'users.csv',
             Category: 'category.csv',
             Genre: 'genre.csv',
@@ -20,7 +20,7 @@ class Command(BaseCommand):
             Comment: 'comments.csv',
         }
 
-        for model, filename in DATA_MAP.items():
+        for model, filename in data_map.items():
             file_path = os.path.join(
                 settings.BASE_DIR, 'static', 'data', filename
             )
