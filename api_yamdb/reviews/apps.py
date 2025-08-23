@@ -6,4 +6,4 @@ class ReviewsConfig(AppConfig):
     verbose_name = 'Отзывы, комментарии и произведения'
 
     def ready(self):
-        import reviews.signals
+        import reviews.signals  # noqa: F401

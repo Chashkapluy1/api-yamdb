@@ -35,8 +35,8 @@ class Command(BaseCommand):
                         if 'author' in row:
                             row['author'] = User.objects.get(id=row['author'])
                         model.objects.get_or_create(**row)
-                self.stdout.write(
-                    self.style.SUCCESS(f'Загружены данные для {model.__name__}')
+                self.stdout.write(self.style.SUCCESS(
+                    f'Загружены данные для {model.__name__}')
                 )
             except FileNotFoundError:
                 self.stdout.write(
