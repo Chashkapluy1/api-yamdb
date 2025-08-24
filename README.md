@@ -24,7 +24,7 @@
 
 1.  **Клонируйте репозиторий:**
 
-    git clone https://github.com/ваш-логин/api_yamdb.git
+    git clone https://github.com/Chashkapluy1/api-yamdb.git
 
 
 2.  **Перейдите в папку проекта:**
@@ -63,7 +63,6 @@
 - **Получение JWT-токена (POST):** `api/v1/auth/token/` (параметры: `username`, `confirmation_code`)
 
 ## Автор
-
 1. Лагерев Павел
 2. Захаров Юрий
 3. Зиязетдинов Ринат
