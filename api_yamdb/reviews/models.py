@@ -59,7 +59,6 @@ class Title(models.Model):
     category = models.ForeignKey(
         Category, on_delete=models.SET_NULL, null=True, related_name='titles'
     )
-    rating = models.IntegerField(null=True, blank=True)
 
     class Meta:
         ordering = ['name']

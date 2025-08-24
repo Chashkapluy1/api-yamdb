@@ -1,3 +1,4 @@
+from django.db.models import Avg
 from rest_framework import filters, mixins, viewsets
 from rest_framework.pagination import PageNumberPagination
 
@@ -38,7 +39,10 @@ class GenreViewSet(ListCreateDestroyViewSet):
 
 
 class TitleViewSet(viewsets.ModelViewSet):
-    queryset = Title.objects.all().order_by('name')
+    # Добавил annotate для подсчета рейтинга
+    queryset = Title.objects.annotate(
+        rating=Avg('reviews__score')
+    ).order_by('name')
     permission_classes = (IsAdminOrReadOnly,)
     pagination_class = PageNumberPagination
     filterset_class = TitleFilter
