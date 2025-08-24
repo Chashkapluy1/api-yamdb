@@ -24,34 +24,48 @@
 
 1.  **Клонируйте репозиторий:**
 
+```
     git clone https://github.com/Chashkapluy1/api-yamdb.git
-
+```
 
 2.  **Перейдите в папку проекта:**
 
+```
     cd api_yamdb
-
+```
 
 3.  **Создайте и активируйте виртуальное окружение:**
 
-    python -m venv venv
-    # Для Windows:
-    source venv/Scripts/activate
+* Если у вас Linux/macOS
+
+    ```
+    source venv/bin/activate
+    ```
+
+* Если у вас windows
+
+    ```
+    source venv/scripts/activate
+    ```
 
 
 4.  **Установите зависимости:**
 
+```
     pip install -r requirements.txt
-
+```
 
 5.  **Выполните миграции:**
 
+```
     python manage.py migrate
-
+```
     
 6. **Запустите сервер разработки:**
 
+```
     python manage.py runserver
+```
 
 Проект будет доступен по адресу `http://127.0.0.1:8000/api/v1/`.
 

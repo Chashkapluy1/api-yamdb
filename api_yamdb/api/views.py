@@ -1,12 +1,14 @@
 from django.db.models import Avg
+from django.shortcuts import get_object_or_404
 from rest_framework import filters, mixins, viewsets
 from rest_framework.pagination import PageNumberPagination
-
 from reviews.models import Category, Genre, Title
+
 from .filters import TitleFilter
-from .permissions import IsAdminOrReadOnly
+from .permissions import IsAdminOrReadOnly, IsAuthorModeratorAdminOrReadOnly
 from .serializers import (CategorySerializer, GenreSerializer,
-                          TitleReadSerializer, TitleWriteSerializer)
+                          ReviewSerializer, TitleReadSerializer,
+                          TitleWriteSerializer)
 
 
 # Использую миксины, чтобы исключить детальный просмотр
@@ -53,3 +55,25 @@ class TitleViewSet(viewsets.ModelViewSet):
         if self.action in ('list', 'retrieve'):
             return TitleReadSerializer
         return TitleWriteSerializer
+
+
+class ReviewViewSet(viewsets.ModelViewSet):
+    """
+    Обеспечивает CRUD операции для отзывов с проверкой прав доступа.
+    """
+    serializer_class = ReviewSerializer
+    permission_classes = [IsAuthorModeratorAdminOrReadOnly]
+    pagination_class = PageNumberPagination
+    http_method_names = ['get', 'post', 'patch', 'delete', 'head', 'options']
+
+    def get_title_object(self):
+        title_id = self.kwargs.get('title_id')
+        return get_object_or_404(Title, id=title_id)
+
+    def get_queryset(self):
+        title_object = self.get_title_object()
+        return title_object.reviews.all()
+
+    def perform_create(self, serializer):
+        title_object = self.get_title_object()
+        serializer.save(author=self.request.user, title=title_object)
