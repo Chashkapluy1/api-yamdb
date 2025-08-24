@@ -3,6 +3,7 @@ from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils import timezone
+from reviews.constants import REVIEW_SCORE_MAX, REVIEW_SCORE_MIN
 
 
 def validate_year(value):
@@ -59,7 +60,6 @@ class Title(models.Model):
     category = models.ForeignKey(
         Category, on_delete=models.SET_NULL, null=True, related_name='titles'
     )
-    rating = models.IntegerField(null=True, blank=True)
 
     class Meta:
         ordering = ['name']
@@ -86,7 +86,10 @@ class Review(models.Model):
     )
     score = models.IntegerField(
         'Оценка',
-        validators=[MinValueValidator(1), MaxValueValidator(10)]
+        validators=[
+            MinValueValidator(REVIEW_SCORE_MIN),
+            MaxValueValidator(REVIEW_SCORE_MAX)
+        ]
     )
     pub_date = models.DateTimeField(
         'Дата публикации',
