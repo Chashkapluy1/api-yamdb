@@ -3,13 +3,16 @@ from django.db import models
 
 
 class User(AbstractUser):
+    ROLE_ADMIN = 'admin'
+    ROLE_MODERATOR = 'moderator'
+    ROLE_USER = 'user'
+
     ROLE_CHOICES = [
-        ('user', 'Пользователь'),
+        ('admin', 'Администратор'),
         ('moderator', 'Модератор',),
-        ('admin', 'Администратор')
+        ('user', 'Пользователь'),
     ]
 
-    # Добавил валидатор
     username_validator = UnicodeUsernameValidator()
 
     username = models.CharField(
@@ -38,13 +41,13 @@ class User(AbstractUser):
         verbose_name_plural = 'Пользователи'
         ordering = ('username',)
 
+    def __str__(self):
+        return self.username
+
     @property
     def is_admin(self):
-        return self.role == 'admin' or self.is_superuser
+        return self.role == self.ROLE_ADMIN or self.is_superuser
 
     @property
     def is_moderator(self):
-        return self.role == 'moderator'
-
-    def __str__(self):
-        return self.username
+        return self.role == self.ROLE_MODERATOR
