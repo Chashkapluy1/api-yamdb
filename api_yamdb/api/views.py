@@ -14,16 +14,17 @@ from rest_framework_simplejwt.tokens import AccessToken
 from reviews.models import Category, Genre, Title
 
 from .filters import TitleFilter
-from .permissions import IsAdmin, IsAdminOrReadOnly
+
+from .permissions import IsAdmin, IsAdminOrReadOnly, IsAuthorModeratorAdminOrReadOnly
 from .serializers import (CategorySerializer, GenreSerializer,
                           SignUpSerializer, TitleReadSerializer,
+                          ReviewSerializer,
                           TitleWriteSerializer, TokenSerializer,
                           UserProfileSerializer, UserSerializer)
 
 User = get_user_model()
 
 
-# Использую миксины, чтобы исключить детальный просмотр
 class ListCreateDestroyViewSet(mixins.ListModelMixin,
                                mixins.CreateModelMixin,
                                mixins.DestroyModelMixin,
@@ -169,3 +170,25 @@ class UserViewSet(viewsets.ModelViewSet):
             serializer.save()
             return Response(serializer.data)
         return Response(status=status.HTTP_405_METHOD_NOT_ALLOWED)
+
+
+class ReviewViewSet(viewsets.ModelViewSet):
+    """
+    Обеспечивает CRUD операции для отзывов с проверкой прав доступа.
+    """
+    serializer_class = ReviewSerializer
+    permission_classes = [IsAuthorModeratorAdminOrReadOnly]
+    pagination_class = PageNumberPagination
+    http_method_names = ['get', 'post', 'patch', 'delete', 'head', 'options']
+
+    def get_title_object(self):
+        title_id = self.kwargs.get('title_id')
+        return get_object_or_404(Title, id=title_id)
+
+    def get_queryset(self):
+        title_object = self.get_title_object()
+        return title_object.reviews.all()
+
+    def perform_create(self, serializer):
+        title_object = self.get_title_object()
+        serializer.save(author=self.request.user, title=title_object)

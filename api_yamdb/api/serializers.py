@@ -1,7 +1,11 @@
 from django.contrib.auth import get_user_model
 from django.core.validators import RegexValidator
 from rest_framework import serializers
-from reviews.models import Category, Genre, Title
+
+from rest_framework.relations import SlugRelatedField
+from reviews.constants import REVIEW_SCORE_MAX, REVIEW_SCORE_MIN
+from reviews.models import Category, Genre, Review, Title
+
 
 User = get_user_model()
 
@@ -120,3 +124,44 @@ class UserProfileSerializer(UserSerializer):
     """
     class Meta(UserSerializer.Meta):
         read_only_fields = ('role',)
+
+        
+class ReviewSerializer(serializers.ModelSerializer):
+    """
+    Обрабатывает создание и валидацию отзывов на произведения.
+    """
+    author = SlugRelatedField(slug_field='username', read_only=True)
+
+    class Meta:
+        model = Review
+        fields = ('id', 'text', 'author', 'score', 'pub_date')
+        extra_kwargs = {
+            'score': {
+                'min_value': REVIEW_SCORE_MIN,
+                'max_value': REVIEW_SCORE_MAX,
+                'error_messages': {
+                    'min_value': (
+                        f'Оценка не может быть меньше {REVIEW_SCORE_MIN}.'
+                    ),
+                    'max_value': (
+                        f'Оценка не может быть больше {REVIEW_SCORE_MAX}.'
+                    )
+                }
+            }
+        }
+
+    def validate(self, data):
+        request = self.context['request']
+        # Пропускаем валидацию для анонимных пользователей
+        if not request.user.is_authenticated:
+            return data
+
+        if request.method == 'POST':
+            author = request.user
+            title_id = self.context['view'].kwargs.get('title_id')
+            if author.reviews.filter(
+                    author=author, title_id=title_id).exists():
+                raise serializers.ValidationError(
+                    'Вы уже оставили отзыв на это произведение.'
+                )
+        return data
