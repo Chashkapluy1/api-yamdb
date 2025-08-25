@@ -1,7 +1,6 @@
 from django.contrib.auth import get_user_model
 from django.core.validators import RegexValidator
 from rest_framework import serializers
-
 from reviews.models import Category, Genre, Title
 
 User = get_user_model()
