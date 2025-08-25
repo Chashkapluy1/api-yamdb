@@ -35,7 +35,6 @@ class Command(BaseCommand):
                         if 'author' in row:
                             row['author'] = User.objects.get(id=row['author'])
                         model.objects.get_or_create(**row)
-                )
             except FileNotFoundError:
                 self.stdout.write(
                     self.style.ERROR(f'Файл {filename} не найден.')

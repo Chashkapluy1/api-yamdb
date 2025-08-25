@@ -77,7 +77,6 @@
 - **Получение JWT-токена (POST):** `api/v1/auth/token/` (параметры: `username`, `confirmation_code`)
 
 ## Авторы
-
-1. Лагерев Павел - https://github.com/Chashkapluy1
-2. Захаров Юрий - https://github.com/Juriy-Zakharov
-3. Зиязетдинов Ринат - https://github.com/Rinat-Ziyazetdinov
+1. Лагерев Павел
+2. Захаров Юрий
+3. Зиязетдинов Ринат
