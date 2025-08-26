@@ -2,6 +2,7 @@ from django.contrib.auth import get_user_model
 from django.core.validators import RegexValidator
 from rest_framework import serializers
 from rest_framework.relations import SlugRelatedField
+
 from reviews.constants import REVIEW_SCORE_MAX, REVIEW_SCORE_MIN
 from reviews.models import Category, Genre, Review, Title
 
